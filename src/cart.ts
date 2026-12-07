@@ -126,13 +126,14 @@ function extractCartPageData($: cheerio.CheerioAPI): CartContent {
     }
   })
 
-  // Extract subtotal information
+  // Extract subtotal information. Amazon shows no subtotal while no item is selected.
   const subtotal =
     $cartContainer.find('#sc-subtotal-amount-activecart .sc-price').text().trim() ||
-    $cartContainer.find('.sc-subtotal .sc-price').text().trim()
+    $cartContainer.find('.sc-subtotal .sc-price').text().trim() ||
+    undefined
 
   const totalItemsText = $cartContainer.find('#sc-subtotal-label-activecart').text().trim()
-  const totalItemsMatch = totalItemsText.match(/\((\d+)\s+item/)
+  const totalItemsMatch = totalItemsText.match(/\((\d+)\s/)
   const totalItems = totalItemsMatch ? parseInt(totalItemsMatch[1]) : items.length
 
   return {

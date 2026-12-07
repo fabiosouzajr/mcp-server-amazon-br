@@ -295,8 +295,10 @@ function extractSearchResultSingleProductData($: cheerio.CheerioAPI, $item: chee
   // Extract title and check if sponsored
   const titleElement = $item.find('h2[aria-label]')
   const fullTitle = titleElement.attr('aria-label') || ''
-  const isSponsored = fullTitle.startsWith('Sponsored Ad – ')
-  const title = isSponsored ? fullTitle.replace('Sponsored Ad – ', '') : fullTitle
+  // Ad containers carry the AdHolder class in every locale; the title prefix is translated
+  const sponsoredPrefix = /^(Sponsored Ad|Anúncio patrocinado) – /
+  const isSponsored = $item.hasClass('AdHolder') || sponsoredPrefix.test(fullTitle)
+  const title = fullTitle.replace(sponsoredPrefix, '')
 
   // Extract brand
   const brand = $item.find('h2.a-size-mini span.a-size-base-plus.a-color-base').text().trim() || undefined
@@ -304,13 +306,16 @@ function extractSearchResultSingleProductData($: cheerio.CheerioAPI, $item: chee
   // Extract price information
   const price = $item.find('span.a-price[data-a-size="xl"] > span.a-offscreen').text().trim() || undefined
 
-  // Extract price per unit (more complex selector)
+  // Extract price per unit, shown as "(<price>/<unit>)". Crossed-out list prices use the same markup.
   let pricePerUnit: string | undefined
-  const pricePerUnitElement = $item.find('span.a-price[data-a-size="b"][data-a-color="secondary"] > span.a-offscreen')
-  if (pricePerUnitElement.length > 0) {
-    const parentText = pricePerUnitElement.parent().parent().text().trim()
-    pricePerUnit = parentText || undefined
-  }
+  $item.find('span.a-price[data-a-size="b"][data-a-color="secondary"]:not([data-a-strike="true"])').each((_, element) => {
+    const $price = $(element)
+    const unit = $price.parent().text().match(/\([^()]*\/\s*([^()/]+)\)/)?.[1]
+    if (unit) {
+      pricePerUnit = `${$price.children('span.a-offscreen').text().trim()}/${unit.trim()}`
+      return false
+    }
+  })
 
   // Extract reviews
   const reviews: ProductSearchResult['reviews'] = {}
@@ -321,7 +326,11 @@ function extractSearchResultSingleProductData($: cheerio.CheerioAPI, $item: chee
     reviews.averageRating = ratingText
   }
 
-  const reviewCountElement = $item.find('a[aria-label*="ratings"] span.a-size-small')
+  const reviewCountElement = $item
+    .find('a[aria-label]')
+    .filter((_, element) => /^[\d.,]+\s+(ratings?|classificaç(ão|ões))$/i.test($(element).attr('aria-label')!.trim()))
+    .find('span')
+    .first()
   const reviewCount = reviewCountElement.text().trim()
   if (reviewCount) {
     reviews.reviewCount = reviewCount
