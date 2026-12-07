@@ -6,8 +6,8 @@
   "main": "./build/index.js",
   "type": "module",
   "scripts": {
-    "build": "tsc && chmod -R 755 ./build",
-    "clean": "rm mocks/*_202*"
+    "build": "tsc",
+    "clean": "node -e \"for (const f of fs.readdirSync('mocks')) if (f.includes('_202')) fs.rmSync('mocks/' + f)\""
   },
   "files": [
     "build"
