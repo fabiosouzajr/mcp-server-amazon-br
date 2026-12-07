@@ -1,6 +1,7 @@
+import { fileURLToPath } from 'node:url'
 import { loadAmazonCookiesFile } from './utils.js'
 
-const __dirname = new URL('.', import.meta.url).pathname
+const __dirname = fileURLToPath(new URL('.', import.meta.url))
 
 export const IS_BROWSER_VISIBLE = false
 
