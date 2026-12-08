@@ -67,6 +67,42 @@ The server needs the cookies of a signed-in Amazon session, and detects the mark
 
 These cookies give access to your account, so never share or commit this file.
 
+On Windows, you can instead run the helper script. It opens a browser window for you to sign in and saves the cookies itself, with no extension needed. It asks for your Amazon email and password in the terminal, and `-SkipConfig` leaves the Claude Desktop config untouched:
+
+```powershell
+.\update-amazon-mcp.ps1 -SkipConfig
+```
+
+The script targets amazon.com.br by default. Use `-Domain amazon.com` for another marketplace, and `-Refresh` to sign in again before the saved cookies expire.
+
+## Claude Code Integration
+
+Complete [Install](#install) and [Amazon cookies](#amazon-cookies) first, then register the server using the absolute path to `build/index.js`.
+
+```sh
+claude mcp add --scope user amazon -- node "/path/to/mcp-server-amazon-br/build/index.js"
+```
+
+On Windows, use a path such as `C:\path\to\mcp-server-amazon-br\build\index.js`.
+
+`--scope user` makes the server available in all your projects. Without it, the server is only available to you in the directory where you ran the command.
+
+Check that it connects:
+
+```sh
+claude mcp list
+```
+
+The `amazon` entry should show as connected. This only confirms that the server starts, not that your cookies are still valid. To test them, start `claude` and ask for something like "show my Amazon cart". Inside a session, `/mcp` shows the server status and its tools.
+
+The server reads the cookies when it starts, so after updating `amazonCookies.json`, reconnect it from `/mcp` or start a new session.
+
+If you move the project folder, remove the server and add it again with the new path:
+
+```sh
+claude mcp remove --scope user amazon
+```
+
 ## Claude Desktop Integration
 
 Create or update the Claude Desktop config file with the path to the MCP server:
@@ -93,9 +129,10 @@ Restart the Claude Desktop app to apply the changes. You should now see the Amaz
 
 ## Troubleshooting
 
-The MCP server logs its output to a file. If you encounter any issues, you can check the log file for more information.
+The MCP server writes its log messages to stderr, which the client captures. If you encounter any issues, check them for more information.
 
-See `~/Library/Logs/Claude/mcp-server-amazon.log` on macOS, or `%APPDATA%\Claude\logs` on Windows.
+- Claude Code: start it with `claude --debug`
+- Claude Desktop: see `~/Library/Logs/Claude/mcp-server-amazon.log` on macOS, or `%APPDATA%\Claude\logs` on Windows
 
 ## License
 
