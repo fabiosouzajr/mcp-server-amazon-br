@@ -142,11 +142,11 @@ export async function extractProductDetailsPageData($: cheerio.CheerioAPI, asin:
 
   const modelNumber = findDetail(/^(número do modelo|item model number|model number|número da peça|part number)$/i)
   const manufacturer = findDetail(/^(fabricante|manufacturer)$/i)
-  // The byline reads like "Visite a loja AOC", "Visit the AOC Store" or "Marca: AOC"
-  const byline = cleanText($('#bylineInfo').text())
-    .replace(/^(visite a loja|visit the|marca:|brand:)\s*/i, '')
-    .replace(/\s+store$/i, '')
-  const brand = findDetail(/^(nome da marca|marca|brand|brand name)$/i) || byline || undefined
+  // The byline reads like "Visite a loja AOC", "Visit the AOC Store" or "Marca: AOC".
+  // On books it lists the authors instead, which is not a brand.
+  const bylineBrand = cleanText($('#bylineInfo').text())
+    .match(/^(?:visite a loja|visit the|marca:|brand:)\s*(.+?)(?:\s+store)?$/i)?.[1]
+  const brand = findDetail(/^(nome da marca|marca|brand|brand name)$/i) || bylineBrand
 
   const availability = cleanText($('#availability').text()) || undefined
   const offerText = (feature: string) =>
@@ -225,7 +225,7 @@ function cleanText(text: string): string {
 }
 
 /** Already returned elsewhere, or not a product detail */
-const SKIPPED_DETAIL_LABELS = /^(asin|avaliações de clientes|customer reviews)$/i
+const SKIPPED_DETAIL_LABELS = /^(asin|avaliações d(e|os) clientes|customer reviews)$/i
 const MAX_DETAIL_VALUE_LENGTH = 300
 
 function extractTechnicalDetails($: cheerio.CheerioAPI): Record<string, string> {
