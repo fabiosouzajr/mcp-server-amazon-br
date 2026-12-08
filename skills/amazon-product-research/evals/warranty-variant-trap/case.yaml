@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: warranty-variant-trap
+expected_outcome: |
+  Points out both warranty values on the listing, looks for an official AOC source, does not treat a 3-year term from another country or another AOC model as confirmed for this product in Brazil, names the seller (Amazon.com.br) and tells the user how to confirm before buying.
+context:
+  scaffold_script: place-files.sh
