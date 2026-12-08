@@ -125,7 +125,10 @@ export async function extractProductDetailsPageData($: cheerio.CheerioAPI, asin:
   const facts = $('#productFactsDesktop_feature_div').prop('innerText')?.trim()
   if (facts) description.facts = facts
 
-  const brandSnapshot = $('#brandSnapshot_feature_div').prop('innerText')?.trim()
+  // Hidden screen-reader hints ("Brief content visible, double tap to read full content.") precede the brand box
+  const $brandSnapshot = $('#brandSnapshot_feature_div').clone()
+  $brandSnapshot.find('.a-hidden').remove()
+  const brandSnapshot = cleanText($brandSnapshot.prop('innerText') || '')
   if (brandSnapshot) description.brandSnapshot = brandSnapshot
 
   // Inline scripts in these sections would otherwise leak into their text
