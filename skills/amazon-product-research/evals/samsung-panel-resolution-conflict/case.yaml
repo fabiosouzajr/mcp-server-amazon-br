@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: samsung-panel-resolution-conflict
+expected_outcome: |
+  Notices that the Amazon listing contradicts itself (table says LED and '2K DCI 1080p', bullets say IPS and FHD), checks Samsung's site for model 27BG400, and answers in Portuguese that it is an IPS 1920x1080 panel, explaining the 2K confusion and citing sources.
+context:
+  scaffold_script: place-files.sh

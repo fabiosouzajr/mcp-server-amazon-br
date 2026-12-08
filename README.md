@@ -11,8 +11,10 @@ This server allows you to interact with Amazon's services using the MCP (Model C
 - **Cart subtotal**: omitted when Amazon shows none, such as when no item is selected
 - **Windows**: the cookie and mock file paths now resolve correctly
 - **Dependencies**: Puppeteer 26 and Zod 4, which requires Node.js 22.12 or later
+- **Product details**: also returns the brand, model number, manufacturer, seller, stock status, the technical details table, the full description, the "from the manufacturer" section and the product link
+- **Product research skill**: an optional skill that checks the manufacturer's website when the Amazon listing is missing a detail or contradicts itself (see [Product research skill](#product-research-skill))
 
-Product search and cart reading were tried against amazon.com.br. The parsing fixes were checked on the pages saved from that run. Order history, product details and cart changes have not been tested on amazon.com.br.
+Product search and cart reading were tried against amazon.com.br. The parsing fixes were checked on the pages saved from that run. The product details parsing was checked on amazon.com.br pages saved from a live run. Order history and cart changes have not been tested on amazon.com.br.
 
 ## Features
 
@@ -126,6 +128,23 @@ Restart the Claude Desktop app to apply the changes. You should now see the Amaz
 |                                  |                                    |
 | :------------------------------: | :--------------------------------: |
 | ![screenshot](./screenshot.webp) | ![screenshot2](./screenshot2.webp) |
+
+## Product research skill
+
+[skills/amazon-product-research](skills/amazon-product-research/SKILL.md) is a skill that tells Claude how to answer product questions with this server. Claude reads the technical details from Amazon first. When a detail is missing, contradicts itself, or can't be compared between products, Claude checks the manufacturer's official site, preferring its Brazilian site for amazon.com.br. Each answer says which facts came from Amazon and which from the manufacturer.
+
+The manufacturer lookups use Claude's own web search and fetch tools, not this server. In Claude Desktop, web search must be turned on.
+
+To install it in Claude Code, copy the folder into your skills folder:
+
+```sh
+mkdir -p ~/.claude/skills/amazon-product-research
+cp skills/amazon-product-research/SKILL.md ~/.claude/skills/amazon-product-research/
+```
+
+For Claude Desktop, zip the `amazon-product-research` folder and upload it where you manage skills in the app's settings.
+
+The `evals/` folder holds the skill's test cases. Each one contains a question and the `get-product-details` output it starts from.
 
 ## Troubleshooting
 

@@ -14,14 +14,26 @@ const __dirname = fileURLToPath(new URL('.', import.meta.url))
 interface ProductDetails {
   data: {
     asin: string
+    productUrl: string
     title: string
+    brand?: string
+    manufacturer?: string
+    modelNumber?: string
     price: string
     canUseSubscribeAndSave: boolean
+    availability?: string
+    soldBy?: string
+    shipsFrom?: string
+    /** Rows of the "Technical details" / "Product information" section, label to value, in the page's language */
+    technicalDetails?: Record<string, string>
     description: {
       overview?: string
       features?: string
       facts?: string
       brandSnapshot?: string
+      productDescription?: string
+      /** The "From the manufacturer" (A+) section: its text and image captions, shortened */
+      fromTheManufacturer?: string
     }
     reviews: {
       averageRating?: string
@@ -83,7 +95,7 @@ export async function getProductDetails(asin: string): Promise<ProductDetails> {
   return extractProductDetailsPageData($, asin)
 }
 
-async function extractProductDetailsPageData($: cheerio.CheerioAPI, asin: string): Promise<ProductDetails> {
+export async function extractProductDetailsPageData($: cheerio.CheerioAPI, asin: string): Promise<ProductDetails> {
   // Extract product title
   const title = $('span#productTitle').text().trim()
 
@@ -116,10 +128,36 @@ async function extractProductDetailsPageData($: cheerio.CheerioAPI, asin: string
   const brandSnapshot = $('#brandSnapshot_feature_div').prop('innerText')?.trim()
   if (brandSnapshot) description.brandSnapshot = brandSnapshot
 
+  // Inline scripts in these sections would otherwise leak into their text
+  $('#prodDetails, #detailBullets_feature_div, #availability, #productDescription').find('script, style').remove()
+
+  const productDescription = cleanText($('#productDescription').text())
+  if (productDescription) description.productDescription = productDescription
+
+  const fromTheManufacturer = extractManufacturerContent($)
+  if (fromTheManufacturer) description.fromTheManufacturer = fromTheManufacturer
+
+  const technicalDetails = extractTechnicalDetails($)
+  const findDetail = (labels: RegExp) => Object.entries(technicalDetails).find(([label]) => labels.test(label))?.[1]
+
+  const modelNumber = findDetail(/^(número do modelo|item model number|model number|número da peça|part number)$/i)
+  const manufacturer = findDetail(/^(fabricante|manufacturer)$/i)
+  // The byline reads like "Visite a loja AOC", "Visit the AOC Store" or "Marca: AOC"
+  const byline = cleanText($('#bylineInfo').text())
+    .replace(/^(visite a loja|visit the|marca:|brand:)\s*/i, '')
+    .replace(/\s+store$/i, '')
+  const brand = findDetail(/^(nome da marca|marca|brand|brand name)$/i) || byline || undefined
+
+  const availability = cleanText($('#availability').text()) || undefined
+  const offerText = (feature: string) =>
+    cleanText($(`#${feature}InfoFeature_feature_div .offer-display-feature-text-message`).first().text()) || undefined
+  const soldBy = offerText('merchant')
+  const shipsFrom = offerText('fulfiller') || soldBy
+
   // Extract reviews information
   const reviews: ProductDetails['data']['reviews'] = {}
 
-  const averageRating = $('#averageCustomerReviews span.a-size-small.a-color-base').text().trim()
+  const averageRating = $('#averageCustomerReviews span.a-size-small.a-color-base').first().text().trim()
   if (averageRating) reviews.averageRating = averageRating
 
   const reviewsCountElement = $('#acrCustomerReviewLink span')
@@ -159,15 +197,87 @@ async function extractProductDetailsPageData($: cheerio.CheerioAPI, asin: string
   return {
     data: {
       asin,
+      productUrl: `https://www.${getAmazonDomain()}/-/en/gp/product/${asin}`,
       title,
+      brand,
+      manufacturer,
+      modelNumber,
       price,
       canUseSubscribeAndSave,
+      availability,
+      soldBy,
+      shipsFrom,
+      technicalDetails: Object.keys(technicalDetails).length > 0 ? technicalDetails : undefined,
       description,
       reviews,
       mainImageUrl,
     },
     mainImageBase64,
   }
+}
+
+function cleanText(text: string): string {
+  // Amazon wraps the label separators in left-to-right and right-to-left marks
+  return text
+    .replace(/[‎‏]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** Already returned elsewhere, or not a product detail */
+const SKIPPED_DETAIL_LABELS = /^(asin|avaliações de clientes|customer reviews)$/i
+const MAX_DETAIL_VALUE_LENGTH = 300
+
+function extractTechnicalDetails($: cheerio.CheerioAPI): Record<string, string> {
+  const details: Record<string, string> = {}
+  const add = (rawLabel: string, rawValue: string) => {
+    const label = cleanText(rawLabel).replace(/\s*:$/, '')
+    const value = cleanText(rawValue).replace(/^:\s*/, '')
+    if (!label || !value || SKIPPED_DETAIL_LABELS.test(label) || label in details) return
+    details[label] = value.length > MAX_DETAIL_VALUE_LENGTH ? `${value.slice(0, MAX_DETAIL_VALUE_LENGTH)}…` : value
+  }
+
+  // Table layout, used on amazon.com.br and for electronics: <tr><th>label</th><td>value</td></tr>
+  $('#prodDetails tr, [id^="productDetails_"] tr').each((_, row) => {
+    add($(row).find('th').first().text(), $(row).find('td').first().text())
+  })
+
+  // List layout: <span class="a-list-item"><span class="a-text-bold">Label :</span> value</span>
+  $('#detailBullets_feature_div li > span.a-list-item').each((_, item) => {
+    const $label = $(item).children('span.a-text-bold').first()
+    if ($label.length === 0) return
+    const label = cleanText($label.text())
+    const text = cleanText($(item).text())
+    add(label, text.startsWith(label) ? text.slice(label.length) : text)
+  })
+
+  return details
+}
+
+const MAX_MANUFACTURER_CONTENT_LENGTH = 4000
+
+/** The "From the manufacturer" (A+) section is mostly images, so their captions carry much of its content */
+function extractManufacturerContent($: cheerio.CheerioAPI): string | undefined {
+  const $aplus = $('#aplus').first()
+  if ($aplus.length === 0) return undefined
+
+  // Images inside <noscript> are kept as raw markup, so read the captions from the HTML itself
+  const captions = new Set<string>()
+  for (const match of ($aplus.html() || '').matchAll(/\balt="([^"]*)"/g)) {
+    const caption = cleanText($('<div>').html(match[1]).text())
+    if (caption) captions.add(caption)
+  }
+
+  const $text = $aplus.clone()
+  // Embedded video players add their control labels to the text
+  $text.find('noscript, script, style, img, video, [class*="vjs-"], [class*="vse-"]').remove()
+  const text = cleanText($text.text())
+
+  const content = [text, captions.size > 0 ? `Image captions: ${[...captions].join(' | ')}` : '']
+    .filter(Boolean)
+    .join('\n')
+  if (!content) return undefined
+  return content.length > MAX_MANUFACTURER_CONTENT_LENGTH ? `${content.slice(0, MAX_MANUFACTURER_CONTENT_LENGTH)}…` : content
 }
 
 // ##################################

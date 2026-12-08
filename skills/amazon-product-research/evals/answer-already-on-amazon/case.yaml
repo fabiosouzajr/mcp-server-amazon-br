@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: answer-already-on-amazon
+expected_outcome: |
+  Answers 180 Hz, 27 inches and the in-box items (DisplayPort cable, power cable, stand) from the Amazon data alone, without searching the web, because the listing states them clearly and consistently.
+context:
+  scaffold_script: place-files.sh

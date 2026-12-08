@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: compare-fps-monitors
+expected_outcome: |
+  A comparison table of both monitors that fills missing or inconsistent fields from the manufacturers' sites, notes that 0.5 ms MPRT and 1 ms GtG are not directly comparable, surfaces the warranty conflict on the AOC listing, marks sources, links both products, and gives a recommendation.
+context:
+  scaffold_script: place-files.sh

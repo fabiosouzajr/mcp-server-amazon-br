@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: vesa-audio-not-on-amazon
+expected_outcome: |
+  Answers in Portuguese whether the AOC Q27G4F supports VESA mounting (with the pattern size) and whether it has speakers or a headphone jack, using the AOC manufacturer site because the Amazon data does not say, and cites the manufacturer page.
+context:
+  scaffold_script: place-files.sh

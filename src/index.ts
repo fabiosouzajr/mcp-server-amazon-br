@@ -192,7 +192,9 @@ server.tool('clear-cart', 'Clear all items from the Amazon cart', {}, async ({})
 
 server.tool(
   'get-product-details',
-  'Get detailed information about a product using its ASIN - Always provide the product link when you mention a product in the response',
+  'Get detailed information about a product using its ASIN: brand, model number, price, seller, availability, the technical details table, the description and the "from the manufacturer" content - ' +
+    'Search results do not include technical details, so call this before answering questions about specifications - ' +
+    'Always provide the product link when you mention a product in the response',
   {
     asin: z
       .string()
